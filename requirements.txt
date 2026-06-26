@@ -1,0 +1,5 @@
+rdkit>=2022.9
+polars>=1.0
+
+# dev / testing
+pytest>=7.0
