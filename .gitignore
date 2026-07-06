@@ -15,3 +15,12 @@ dist/
 .venv/
 venv/
 env/
+
+# Large local datasets (ChEMBL dumps, sampled SMILES, notebooks scratch)
+*.smi
+*.txt.gz
+chembl_*_chemreps.txt
+data/
+
+# Analysis artifacts (plots, tables, manifests) written by run_analysis.py
+sandbox/

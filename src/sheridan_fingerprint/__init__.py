@@ -5,6 +5,17 @@ topological-torsion fingerprint families from Kearsley et al. 1996. See the
 ``descriptors`` module for the implementation (its docstring carries the full
 fidelity / limitations table) and ``references/`` for the primary literature.
 """
+from .analysis import (
+    analyze,
+    density_report,
+    density_summary,
+    featurize,
+    feature_growth,
+    most_common,
+    per_family_columns,
+    per_family_density,
+    to_matrix,
+)
 from .descriptors import (
     SheridanDescriptors,
     kw_atom_logp,
@@ -18,4 +29,13 @@ __all__ = [
     "kw_logp",
     "kw_atom_logp",
     "kw_fragment_counts",
+    "featurize",
+    "analyze",
+    "density_report",
+    "density_summary",
+    "feature_growth",
+    "per_family_columns",
+    "per_family_density",
+    "most_common",
+    "to_matrix",
 ]
