@@ -1,6 +1,3 @@
-# Reference PDFs are paywalled journal articles — keep locally, never commit.
-references/*.pdf
-
 # macOS
 .DS_Store
 
@@ -24,3 +21,6 @@ data/
 
 # Analysis artifacts (plots, tables, manifests) written by run_analysis.py
 sandbox/
+
+# Source papers are paywalled journal articles — keep locally, never commit.
+papers/

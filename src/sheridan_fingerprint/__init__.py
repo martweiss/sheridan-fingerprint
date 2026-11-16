@@ -2,8 +2,8 @@
 
 A SMILES -> polars featurizer producing the eight count-based atom-pair /
 topological-torsion fingerprint families from Kearsley et al. 1996. See the
-``descriptors`` module for the implementation (its docstring carries the full
-fidelity / limitations table) and ``references/`` for the primary literature.
+``descriptors`` module for the implementation (its docstring carries the
+fidelity notes) and the README's References section for the primary literature.
 """
 from .analysis import (
     analyze,

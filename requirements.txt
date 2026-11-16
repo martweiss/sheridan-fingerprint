@@ -1,5 +1,6 @@
 rdkit>=2022.9
 polars>=1.0
+numpy>=1.23
 
 # dev / testing
 pytest>=7.0

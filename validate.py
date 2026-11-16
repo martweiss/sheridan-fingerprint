@@ -1,7 +1,7 @@
 """One-shot validation runner for the sheridan_fingerprint package.
 
-Prints the Klopman-Wang logP reconstruction table (calc vs KW's published
-values), then runs the pytest gate in tests/ and reports the result. Exit code
+Prints the Klopman-Wang logP reconstruction table (calc vs the predictions
+published in the paper's Table III), then runs the pytest gate in tests/ and reports the result. Exit code
 is non-zero if anything fails.
 
     python validate.py
@@ -26,7 +26,7 @@ def kw_table() -> bool:
     print("=" * 70)
     print("Klopman-Wang 1991 logP  --  reconstruction vs published values")
     print("=" * 70)
-    print(f"{'compound':16}{'calc':>8}{'KW':>7}{'diff':>7}  {'':2} fragments")
+    print(f"{'compound':18}{'calc':>8}{'KW':>7}{'diff':>7}  {'':2} fragments")
     print("-" * 70)
     all_ok = True
     worst = 0.0
@@ -38,10 +38,10 @@ def kw_table() -> bool:
         ok = abs(diff) <= KW_TOL
         all_ok &= ok
         flag = "ok" if ok else "XX"
-        print(f"{name:16}{calc:8.2f}{target:7.2f}{diff:+7.2f}  {flag:2} "
+        print(f"{name:18}{calc:8.2f}{target:7.2f}{diff:+7.2f}  {flag:2} "
               f"{dict(kw_fragment_counts(mol))}")
     print("-" * 70)
-    print(f"worst |diff| = {worst:.2f}   (tolerance = KW's s = {KW_TOL})")
+    print(f"worst |diff| = {worst:.3f}   (tolerance = rounding of the published values = {KW_TOL})")
     print()
     return all_ok
 

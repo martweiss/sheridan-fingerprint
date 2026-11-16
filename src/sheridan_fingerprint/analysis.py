@@ -14,22 +14,14 @@ other functions consume, so you can reuse it across datasets.
 robust to whatever the parent process already imported/used (notably polars,
 whose thread pool would deadlock a ``fork``ed child). ``spawn`` requires the
 entry point to be import-safe: call these from a script guarded by
-``if __name__ == "__main__":`` (as ``scripts/run_analysis.py`` is) or a
-subprocess — NOT from an unguarded REPL/heredoc, where ``spawn`` cannot re-import
-``__main__`` and will raise.
+``if __name__ == "__main__":`` or a subprocess — NOT from an unguarded
+REPL/heredoc, where ``spawn`` cannot re-import ``__main__`` and will raise.
 """
 from __future__ import annotations
 
 import os
-
-# One thread per worker, set before polars is imported here and re-run when a
-# spawned child re-imports this module — otherwise N workers each spin up a
-# per-core thread pool and oversubscribe the machine.
-for _v in ("POLARS_MAX_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
-           "MKL_NUM_THREADS", "RAYON_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
-    os.environ.setdefault(_v, "1")
-
 from collections import Counter
+from contextlib import contextmanager
 from multiprocessing import get_context
 
 import numpy as np
@@ -38,6 +30,25 @@ import polars as pl
 from .descriptors import SheridanDescriptors
 
 FAMILIES = ("AP", "BP", "HP", "CP", "TT", "BT", "HT", "CT")
+
+_THREAD_VARS = ("POLARS_MAX_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
+                "MKL_NUM_THREADS", "RAYON_NUM_THREADS", "NUMEXPR_NUM_THREADS")
+
+
+@contextmanager
+def _single_threaded_workers():
+    """One thread per worker — otherwise N workers each spin up a per-core
+    thread pool and oversubscribe the machine. Spawned workers inherit
+    ``os.environ`` when they start, so the variables are set only while the pool
+    is alive and then removed: the calling process (and whatever else it
+    imports) keeps its own threading. Values the user already set are kept."""
+    added = [v for v in _THREAD_VARS if v not in os.environ]
+    os.environ.update(dict.fromkeys(added, "1"))
+    try:
+        yield
+    finally:
+        for v in added:
+            os.environ.pop(v, None)
 
 
 # --- featurisation --------------------------------------------------------
@@ -53,7 +64,7 @@ def featurize(smiles, descriptors=None, workers=16, chunk=200) -> pl.DataFrame:
 
     Returns a polars frame with a ``SMILES`` column plus one column per feature
     key; row order matches the input. Featurisation is fanned out over
-    ``workers`` processes (``fork``); pass ``workers=1`` to run in-process.
+    ``workers`` processes (``spawn``); pass ``workers=1`` to run in-process.
     Do not call with ``workers>1`` directly inside a Jupyter kernel — run it
     from a script/subprocess (see module docstring).
 
@@ -76,7 +87,7 @@ def featurize(smiles, descriptors=None, workers=16, chunk=200) -> pl.DataFrame:
     tasks = [(smiles[i:i + chunk], descriptors)
              for i in range(0, len(smiles), chunk)]
     workers = min(workers, len(tasks))
-    with get_context("spawn").Pool(workers) as pool:
+    with _single_threaded_workers(), get_context("spawn").Pool(workers) as pool:
         frames = pool.map(_featurize_chunk, tasks)          # order preserved
     df = pl.concat(frames, how="diagonal")                  # union cols, fill null
     feat_cols = [c for c in df.columns if c != "SMILES"]
@@ -230,7 +241,7 @@ def analyze(smiles, descriptors=None, workers=16, chunk=2000,
     """Stream a SMILES list through featurisation and return a density report
     without ever materialising the full matrix.
 
-    Featurises ``chunk``-molecule tasks across ``workers`` fork processes
+    Featurises ``chunk``-molecule tasks across ``workers`` spawn processes
     (ordered), folding each chunk's per-feature document frequency / total
     count and per-molecule feature counts into running accumulators. Suitable
     for arbitrarily large datasets. Call from a script/subprocess, not directly
@@ -265,7 +276,7 @@ def analyze(smiles, descriptors=None, workers=16, chunk=2000,
     growth: list = []
     seen_ct = 0
 
-    with get_context("spawn").Pool(workers) as pool:
+    with _single_threaded_workers(), get_context("spawn").Pool(workers) as pool:
         for done, (doc, tot, rowk) in enumerate(
                 pool.imap(_chunk_aggregate, tasks), start=1):
             for c, z in doc.items():
